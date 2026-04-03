@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}PleuroTech{% endblock %}</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0f1117;
+      --surface:   #1a1d27;
+      --surface2:  #22263a;
+      --border:    rgba(255,255,255,0.07);
+      --text:      #e8eaf0;
+      --muted:     #6b7280;
+      --green:     #4ade80;
+      --green-dim: rgba(74,222,128,0.12);
+      --amber:     #fbbf24;
+      --amber-dim: rgba(251,191,36,0.12);
+      --red:       #f87171;
+      --red-dim:   rgba(248,113,113,0.12);
+      --blue:      #60a5fa;
+      --blue-dim:  rgba(96,165,250,0.12);
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    /* ── TOP BAR ── */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: var(--bg);
+      z-index: 100;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 24px; }
+    .logo {
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      text-decoration: none;
+      color: var(--text);
+    }
+    .logo span { color: var(--green); }
+    .nav-links { display: flex; gap: 4px; }
+    .nav-link {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 6px 12px;
+      border-radius: 8px;
+      transition: all .15s;
+    }
+    .nav-link:hover { color: var(--text); background: var(--surface); }
+    .nav-link.active { color: var(--text); background: var(--surface2); }
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--green);
+      background: var(--green-dim);
+      border: 1px solid rgba(74,222,128,0.2);
+      padding: 5px 12px;
+      border-radius: 20px;
+    }
+    .status-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: blink 2s infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+    /* ── LAYOUT ── */
+    .container { max-width: 740px; margin: 0 auto; padding: 22px 16px 48px; }
+    .section-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .mb { margin-bottom: 20px; }
+    .mb-sm { margin-bottom: 12px; }
+
+    /* ── CARDS ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    /* ── BADGES ── */
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 20px;
+    }
+    .badge-a { background: var(--green-dim); color: var(--green); }
+    .badge-b { background: var(--amber-dim); color: var(--amber); }
+    .badge-r { background: var(--red-dim);   color: var(--red);   }
+
+    /* ── CHARTS ── */
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 20px;
+    }
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .chart-title { font-size: 13px; font-weight: 600; }
+    .chart-period { font-size: 11px; color: var(--muted); }
+    .legend { display: flex; gap: 16px; margin-bottom: 12px; flex-wrap: wrap; }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+    .legend-dot { width: 10px; height: 10px; border-radius: 3px; }
+
+    /* ── GRADE CARDS ── */
+    .grade-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+    .grade-card { border-radius: 14px; padding: 16px; border: 1px solid; }
+    .grade-card.a { background: var(--green-dim); border-color: rgba(74,222,128,0.2); }
+    .grade-card.b { background: var(--amber-dim); border-color: rgba(251,191,36,0.2); }
+    .grade-card.r { background: var(--red-dim);   border-color: rgba(248,113,113,0.2); }
+    .grade-title  { font-size: 12px; font-weight: 500; margin-bottom: 6px; }
+    .grade-card.a .grade-title { color: var(--green); }
+    .grade-card.b .grade-title { color: var(--amber); }
+    .grade-card.r .grade-title { color: var(--red); }
+    .grade-count {
+      font-size: 36px; font-weight: 600;
+      font-family: 'DM Mono', monospace;
+      line-height: 1; margin-bottom: 4px;
+    }
+    .grade-card.a .grade-count { color: var(--green); }
+    .grade-card.b .grade-count { color: var(--amber); }
+    .grade-card.r .grade-count { color: var(--red); }
+    .grade-sub { font-size: 11px; color: var(--muted); }
+
+    /* ── CONF BAR ── */
+    .conf-wrap { width: 70px; height: 4px; background: var(--surface2); border-radius: 2px; }
+    .conf-fill { height: 4px; border-radius: 2px; }
+
+    /* ── TABLE ── */
+    .data-table { width: 100%; border-collapse: collapse; }
+    .data-table th {
+      text-align: left;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: .8px;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 0 0 12px;
+    }
+    .data-table td {
+      padding: 11px 0;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      vertical-align: middle;
+    }
+    .data-table tr:hover td { background: rgba(255,255,255,0.015); }
+
+    /* ── BUTTONS ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: all .15s;
+      text-decoration: none;
+    }
+    .btn-ghost {
+      background: var(--surface2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { color: var(--text); border-color: rgba(255,255,255,0.15); }
+    .btn-mock {
+      width: 100%;
+      justify-content: center;
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      margin-top: 12px;
+    }
+    .btn-mock:hover { color: var(--text); }
+
+    /* ── PAGINATION ── */
+    .pagination { display: flex; gap: 6px; justify-content: center; margin-top: 16px; }
+    .page-btn {
+      width: 34px; height: 34px;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 8px;
+      font-size: 13px;
+      text-decoration: none;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      transition: all .15s;
+    }
+    .page-btn:hover { color: var(--text); }
+    .page-btn.active { background: var(--surface2); color: var(--text); border-color: rgba(255,255,255,0.15); }
+
+    /* ── ALERT ── */
+    .alert-bar {
+      display: flex; align-items: flex-start; gap: 12px;
+      border-radius: 14px; padding: 14px 16px; margin-bottom: 20px;
+    }
+    .alert-bar.danger {
+      background: rgba(248,113,113,0.08);
+      border: 1px solid rgba(248,113,113,0.25);
+    }
+    .alert-bar.ok {
+      background: rgba(74,222,128,0.06);
+      border: 1px solid rgba(74,222,128,0.15);
+    }
+    .alert-icon {
+      width: 32px; height: 32px; flex-shrink: 0;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px;
+    }
+    .alert-bar.danger .alert-icon { background: rgba(248,113,113,0.18); }
+    .alert-bar.ok    .alert-icon { background: rgba(74,222,128,0.15); }
+    .alert-title { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+    .alert-bar.danger .alert-title { color: var(--red); }
+    .alert-bar.ok    .alert-title { color: var(--green); }
+    .alert-sub { font-size: 12px; color: var(--muted); }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 520px) {
+      .nav-links { display: none; }
+      .grade-count { font-size: 28px; }
+      .grade-card { padding: 12px; }
+    }
+
+    /* shared chart defaults applied via JS */
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-left">
+    <a href="/" class="logo">🍄 <span>Pleuro</span>Tech</a>
+    <nav class="nav-links">
+      <a href="/"          class="nav-link {% if request.path=='/' %}active{% endif %}">Dashboard</a>
+      <a href="/history"   class="nav-link {% if request.path=='/history' %}active{% endif %}">History</a>
+      <a href="/analytics" class="nav-link {% if request.path=='/analytics' %}active{% endif %}">Analytics</a>
+    </nav>
+  </div>
+  <div class="status-pill">
+    <span class="status-dot"></span>
+    System Online
+  </div>
+</div>
+
+<div class="container">
+  {% block content %}{% endblock %}
+</div>
+
+<script>
+  // Global chart defaults
+  Chart.defaults.color         = '#6b7280';
+  Chart.defaults.borderColor   = 'rgba(255,255,255,0.06)';
+  Chart.defaults.font.family   = "'DM Sans', sans-serif";
+  Chart.defaults.font.size     = 12;
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

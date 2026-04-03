@@ -1,542 +1,248 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PleuroTech Dashboard</title>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+{% extends "base.html" %}
+{% block title %}Dashboard — PleuroTech{% endblock %}
 
-    :root {
-      --bg:        #0f1117;
-      --surface:   #1a1d27;
-      --surface2:  #22263a;
-      --border:    rgba(255,255,255,0.07);
-      --text:      #e8eaf0;
-      --muted:     #6b7280;
-      --green:     #4ade80;
-      --green-dim: rgba(74,222,128,0.12);
-      --amber:     #fbbf24;
-      --amber-dim: rgba(251,191,36,0.12);
-      --red:       #f87171;
-      --red-dim:   rgba(248,113,113,0.12);
-      --blue:      #60a5fa;
-    }
+{% block content %}
 
-    body {
-      background: var(--bg);
-      color: var(--text);
-      font-family: 'DM Sans', sans-serif;
-      font-size: 14px;
-      line-height: 1.5;
-      min-height: 100vh;
-    }
-
-    /* ── TOP NAV ── */
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 16px 20px;
-      border-bottom: 1px solid var(--border);
-      position: sticky;
-      top: 0;
-      background: var(--bg);
-      z-index: 10;
-    }
-    .topbar-logo {
-      font-size: 18px;
-      font-weight: 600;
-      letter-spacing: -0.3px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .topbar-logo span { color: var(--green); }
-    .status-pill {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--green);
-      background: var(--green-dim);
-      border: 1px solid rgba(74,222,128,0.25);
-      padding: 5px 12px;
-      border-radius: 20px;
-    }
-    .status-dot {
-      width: 7px; height: 7px;
-      border-radius: 50%;
-      background: var(--green);
-      animation: pulse 2s infinite;
-    }
-    @keyframes pulse {
-      0%,100% { opacity: 1; }
-      50%      { opacity: 0.4; }
-    }
-
-    /* ── LAYOUT ── */
-    .container { max-width: 720px; margin: 0 auto; padding: 20px 16px 40px; }
-    .section-label {
-      font-size: 10px;
-      font-weight: 600;
-      letter-spacing: 1.2px;
-      text-transform: uppercase;
-      color: var(--muted);
-      margin-bottom: 10px;
-    }
-    .mb { margin-bottom: 20px; }
-
-    /* ── CARDS ── */
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
-    }
-    .card-sm { padding: 14px 16px; }
-
-    /* ── LIVE FEED + ENV ROW ── */
-    .top-row {
-      display: grid;
-      grid-template-columns: 1fr 200px;
-      gap: 12px;
-      margin-bottom: 20px;
-    }
-    .live-feed {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
-      min-height: 160px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      gap: 10px;
-      position: relative;
-    }
-    .camera-icon {
-      width: 48px; height: 48px;
-      border-radius: 50%;
-      background: var(--surface2);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 22px;
-    }
-    .cam-label {
-      display: flex; align-items: center; gap: 6px;
-      font-size: 12px; color: var(--green); font-weight: 500;
-    }
-    .cam-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
-    .feed-status { font-size: 12px; color: var(--muted); }
-
-    .env-col { display: flex; flex-direction: column; gap: 12px; }
-    .env-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px 16px;
-      flex: 1;
-    }
-    .env-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
-    .env-value { font-size: 26px; font-weight: 600; font-family: 'DM Mono', monospace; }
-    .env-range { font-size: 11px; color: var(--muted); margin-top: 2px; }
-
-    /* ── GRADING CARDS ── */
-    .grade-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 20px; }
-    .grade-card {
-      border-radius: 14px;
-      padding: 16px;
-      border: 1px solid;
-    }
-    .grade-card.a { background: var(--green-dim); border-color: rgba(74,222,128,0.2); }
-    .grade-card.b { background: var(--amber-dim); border-color: rgba(251,191,36,0.2); }
-    .grade-card.r { background: var(--red-dim);   border-color: rgba(248,113,113,0.2); }
-    .grade-title { font-size: 12px; font-weight: 500; margin-bottom: 6px; }
-    .grade-card.a .grade-title { color: var(--green); }
-    .grade-card.b .grade-title { color: var(--amber); }
-    .grade-card.r .grade-title { color: var(--red);   }
-    .grade-count {
-      font-size: 38px; font-weight: 600;
-      font-family: 'DM Mono', monospace;
-      line-height: 1;
-      margin-bottom: 4px;
-    }
-    .grade-card.a .grade-count { color: var(--green); }
-    .grade-card.b .grade-count { color: var(--amber); }
-    .grade-card.r .grade-count { color: var(--red);   }
-    .grade-sub { font-size: 11px; color: var(--muted); }
-
-    /* ── ALERT ── */
-    .alert-card {
-      display: flex;
-      align-items: flex-start;
-      gap: 12px;
-      background: rgba(248,113,113,0.08);
-      border: 1px solid rgba(248,113,113,0.25);
-      border-radius: 14px;
-      padding: 14px 16px;
-      margin-bottom: 20px;
-    }
-    .alert-icon {
-      width: 32px; height: 32px; flex-shrink: 0;
-      border-radius: 8px;
-      background: rgba(248,113,113,0.2);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 14px;
-    }
-    .alert-title { font-size: 13px; font-weight: 600; color: var(--red); margin-bottom: 3px; }
-    .alert-sub   { font-size: 12px; color: var(--muted); }
-    .no-alert {
-      background: rgba(74,222,128,0.06);
-      border-color: rgba(74,222,128,0.15);
-    }
-    .no-alert .alert-icon { background: rgba(74,222,128,0.15); }
-    .no-alert .alert-title { color: var(--green); }
-
-    /* ── CHARTS ── */
-    .chart-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
-      margin-bottom: 20px;
-    }
-    .chart-header {
-      display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 14px;
-    }
-    .chart-title { font-size: 13px; font-weight: 600; }
-    .chart-period { font-size: 11px; color: var(--muted); }
-    .chart-wrap { position: relative; }
-
-    /* ── LEGEND ── */
-    .legend { display: flex; gap: 16px; margin-bottom: 12px; }
-    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
-    .legend-dot { width: 10px; height: 10px; border-radius: 3px; }
-
-    /* ── SCAN TABLE ── */
-    .scan-table { width: 100%; border-collapse: collapse; }
-    .scan-table th {
-      text-align: left; font-size: 10px; font-weight: 600;
-      letter-spacing: 0.8px; text-transform: uppercase;
-      color: var(--muted); padding: 0 0 10px;
-    }
-    .scan-table td { padding: 10px 0; border-top: 1px solid var(--border); font-size: 13px; }
-    .badge {
-      display: inline-block; font-size: 11px; font-weight: 600;
-      padding: 3px 10px; border-radius: 20px;
-    }
-    .badge-a { background: var(--green-dim); color: var(--green); }
-    .badge-b { background: var(--amber-dim); color: var(--amber); }
-    .badge-r { background: var(--red-dim);   color: var(--red);   }
-    .conf-bar-wrap { width: 80px; height: 4px; background: var(--surface2); border-radius: 2px; }
-    .conf-bar { height: 4px; border-radius: 2px; background: var(--green); }
-
-    /* ── MOCK BTN ── */
-    .mock-btn {
-      width: 100%; margin-top: 4px;
-      padding: 13px;
-      background: var(--surface2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      color: var(--muted);
-      font-family: 'DM Sans', sans-serif;
-      font-size: 13px; font-weight: 500;
-      cursor: pointer;
-      transition: all .15s;
-    }
-    .mock-btn:hover { background: var(--surface); color: var(--text); border-color: rgba(255,255,255,0.15); }
-
-    @media (max-width: 500px) {
-      .top-row { grid-template-columns: 1fr; }
-      .env-col { flex-direction: row; }
-      .grade-count { font-size: 30px; }
-    }
-  </style>
-</head>
-<body>
-
-<!-- TOP BAR -->
-<div class="topbar">
-  <div class="topbar-logo">🍄 <span>Pleuro</span>Tech</div>
-  <div class="status-pill">
-    <span class="status-dot"></span>
-    System Online
+<!-- LIVE FEED + ENV ROW -->
+<p class="section-label">Live Feed</p>
+<div style="display:grid;grid-template-columns:1fr 190px;gap:12px;margin-bottom:20px">
+  <div class="card" style="min-height:155px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
+    <div style="width:48px;height:48px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:22px">📷</div>
+    <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--green);font-weight:500">
+      <span style="width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block;animation:blink 2s infinite"></span>
+      Webcam — Layer 1
+    </div>
+    <div style="font-size:12px;color:var(--muted)">Feed streaming...</div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <div class="card" style="padding:14px 16px;flex:1">
+      <div style="font-size:11px;color:var(--muted);margin-bottom:4px">Temperature</div>
+      <div id="temp-val" style="font-size:26px;font-weight:600;font-family:'DM Mono',monospace;color:var(--blue)">
+        {% if env_rows %}{{ env_rows[-1]['temperature'] }}°C{% else %}—{% endif %}
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:2px">Optimal: 20–30°C</div>
+    </div>
+    <div class="card" style="padding:14px 16px;flex:1">
+      <div style="font-size:11px;color:var(--muted);margin-bottom:4px">Humidity</div>
+      <div id="hum-val" style="font-size:26px;font-weight:600;font-family:'DM Mono',monospace;color:var(--green)">
+        {% if env_rows %}{{ env_rows[-1]['humidity'] }}%{% else %}—{% endif %}
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:2px">Optimal: 80–95%</div>
+    </div>
   </div>
 </div>
 
-<div class="container">
-
-  <!-- LIVE FEED + ENV -->
-  <p class="section-label">Live Feed</p>
-  <div class="top-row mb">
-    <div class="live-feed">
-      <div class="camera-icon">📷</div>
-      <div class="cam-label"><span class="cam-dot"></span> Webcam — Layer 1</div>
-      <div class="feed-status">Feed streaming...</div>
-    </div>
-    <div class="env-col">
-      <div class="env-card">
-        <div class="env-label">Temperature</div>
-        <div class="env-value" id="temp-val" style="color: var(--blue)">27.4°C</div>
-        <div class="env-range">Optimal range: 20–30°C</div>
-      </div>
-      <div class="env-card">
-        <div class="env-label">Humidity</div>
-        <div class="env-value" id="hum-val" style="color: var(--green)">82%</div>
-        <div class="env-range">Optimal range: 80–95%</div>
-      </div>
-    </div>
+<!-- GRADING RESULTS -->
+<p class="section-label">Today's Grading Results</p>
+<div class="grade-row">
+  <div class="grade-card a">
+    <div class="grade-title">Class A</div>
+    <div class="grade-count" id="count-a">{{ counts.get('Class_A',0) }}</div>
+    <div class="grade-sub">bags — premium</div>
   </div>
-
-  <!-- GRADING RESULTS -->
-  <p class="section-label">Today's Grading Results</p>
-  <div class="grade-row">
-    <div class="grade-card a">
-      <div class="grade-title">Class A</div>
-      <div class="grade-count" id="count-a">{{ counts.get('Class_A', 0) }}</div>
-      <div class="grade-sub">bags — premium</div>
-    </div>
-    <div class="grade-card b">
-      <div class="grade-title">Class B</div>
-      <div class="grade-count" id="count-b">{{ counts.get('Class_B', 0) }}</div>
-      <div class="grade-sub">bags — acceptable</div>
-    </div>
-    <div class="grade-card r">
-      <div class="grade-title">Reject</div>
-      <div class="grade-count" id="count-r">{{ counts.get('Reject', 0) }}</div>
-      <div class="grade-sub">bags — remove now</div>
-    </div>
+  <div class="grade-card b">
+    <div class="grade-title">Class B</div>
+    <div class="grade-count" id="count-b">{{ counts.get('Class_B',0) }}</div>
+    <div class="grade-sub">bags — acceptable</div>
   </div>
-
-  <!-- ALERT -->
-  <p class="section-label">Active Alert</p>
-  {% if latest and latest['result'] == 'Reject' %}
-  <div class="alert-card mb">
-    <div class="alert-icon">⚠️</div>
-    <div>
-      <div class="alert-title">Reject detected — Bag #{{ latest['bag_num'] }}, Layer 1</div>
-      <div class="alert-sub">LED and buzzer activated. Please remove immediately.</div>
-    </div>
+  <div class="grade-card r">
+    <div class="grade-title">Reject</div>
+    <div class="grade-count" id="count-r">{{ counts.get('Reject',0) }}</div>
+    <div class="grade-sub">bags — remove now</div>
   </div>
-  {% else %}
-  <div class="alert-card no-alert mb">
-    <div class="alert-icon">✅</div>
-    <div>
-      <div class="alert-title">No active alerts</div>
-      <div class="alert-sub">All scanned bags are within acceptable quality range.</div>
-    </div>
-  </div>
-  {% endif %}
-
-  <!-- ENV HISTORY CHART -->
-  <div class="chart-card">
-    <div class="chart-header">
-      <div class="chart-title">Environment History</div>
-      <div class="chart-period">Last 24 hrs</div>
-    </div>
-    <div class="chart-wrap">
-      <canvas id="envChart" height="160"></canvas>
-    </div>
-  </div>
-
-  <!-- DAILY GRADING TREND -->
-  <div class="chart-card">
-    <div class="chart-header">
-      <div class="chart-title">Daily Grading Trend</div>
-      <div class="chart-period">Last 7 days</div>
-    </div>
-    <div class="legend">
-      <div class="legend-item"><span class="legend-dot" style="background:#4ade80"></span> Class A</div>
-      <div class="legend-item"><span class="legend-dot" style="background:#fbbf24"></span> Class B</div>
-      <div class="legend-item"><span class="legend-dot" style="background:#f87171"></span> Reject</div>
-    </div>
-    <canvas id="trendChart" height="180"></canvas>
-  </div>
-
-  <!-- RECENT SCANS TABLE -->
-  <p class="section-label">Recent Scans</p>
-  <div class="card mb">
-    <table class="scan-table">
-      <thead>
-        <tr>
-          <th>Bag</th>
-          <th>Result</th>
-          <th>Confidence</th>
-          <th>Time</th>
-        </tr>
-      </thead>
-      <tbody id="scan-tbody">
-        {% for scan in recent %}
-        <tr>
-          <td style="color:var(--muted)">Bag {{ scan['bag_num'] }}</td>
-          <td>
-            <span class="badge
-              {% if scan['result'] == 'Class_A' %}badge-a
-              {% elif scan['result'] == 'Class_B' %}badge-b
-              {% else %}badge-r{% endif %}">
-              {{ scan['result'].replace('_',' ') }}
-            </span>
-          </td>
-          <td>
-            <div class="conf-bar-wrap">
-              <div class="conf-bar" style="width:{{ (scan['confidence']*100)|int }}%;
-                background:{% if scan['result']=='Class_A' %}var(--green)
-                {% elif scan['result']=='Class_B' %}var(--amber)
-                {% else %}var(--red){% endif %}">
-              </div>
-            </div>
-          </td>
-          <td style="color:var(--muted); font-family:'DM Mono',monospace; font-size:11px">
-            {{ scan['timestamp'][-8:] }}
-          </td>
-        </tr>
-        {% else %}
-        <tr>
-          <td colspan="4" style="color:var(--muted); padding:20px 0; text-align:center">
-            No scans yet — press the button below to add mock data
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-
-  <button class="mock-btn" onclick="mockScan()">+ Add Mock Scan (Testing Only)</button>
-
 </div>
 
-<!-- Pass Flask data to JS safely -->
-<script type="application/json" id="chart-data">
-  {
-    "classA": {{ counts.get('Class_A', 0) }},
-    "classB": {{ counts.get('Class_B', 0) }},
-    "reject":  {{ counts.get('Reject',  0) }}
-  }
-</script>
+<!-- ACTIVE ALERT -->
+<p class="section-label">Active Alert</p>
+{% if latest and latest['result'] == 'Reject' %}
+<div class="alert-bar danger mb">
+  <div class="alert-icon">⚠️</div>
+  <div>
+    <div class="alert-title">Reject detected — Bag #{{ latest['bag_num'] }}, Layer 1</div>
+    <div class="alert-sub">LED and buzzer activated. Please remove immediately.</div>
+  </div>
+</div>
+{% else %}
+<div class="alert-bar ok mb">
+  <div class="alert-icon">✅</div>
+  <div>
+    <div class="alert-title">No active alerts</div>
+    <div class="alert-sub">All scanned bags are within acceptable quality range.</div>
+  </div>
+</div>
+{% endif %}
 
+<!-- ENV HISTORY CHART -->
+<div class="chart-card">
+  <div class="chart-header">
+    <div class="chart-title">Environment History</div>
+    <div class="chart-period">Last 24 hrs</div>
+  </div>
+  <canvas id="envChart" height="150"></canvas>
+</div>
+
+<!-- DAILY GRADING TREND -->
+<div class="chart-card">
+  <div class="chart-header">
+    <div class="chart-title">Daily Grading Trend</div>
+    <div class="chart-period">Last 7 days</div>
+  </div>
+  <div class="legend">
+    <div class="legend-item"><span class="legend-dot" style="background:#4ade80"></span>Class A</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#fbbf24"></span>Class B</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#f87171"></span>Reject</div>
+  </div>
+  <canvas id="trendChart" height="170"></canvas>
+</div>
+
+<!-- RECENT SCANS -->
+<p class="section-label">Recent Scans</p>
+<div class="card mb">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Bag</th><th>Result</th><th>Confidence</th><th>Time</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for scan in recent %}
+      <tr>
+        <td style="color:var(--muted);font-family:'DM Mono',monospace;font-size:12px">
+          Bag {{ scan['bag_num'] }}
+        </td>
+        <td>
+          <span class="badge badge-{{ 'a' if scan['result']=='Class_A' else ('b' if scan['result']=='Class_B' else 'r') }}">
+            {{ scan['result'].replace('_',' ') }}
+          </span>
+        </td>
+        <td>
+          <div class="conf-wrap">
+            <div class="conf-fill" style="width:{{ (scan['confidence']*100)|int }}%;background:{{ '#4ade80' if scan['result']=='Class_A' else ('#fbbf24' if scan['result']=='Class_B' else '#f87171') }}"></div>
+          </div>
+        </td>
+        <td style="color:var(--muted);font-family:'DM Mono',monospace;font-size:11px">
+          {{ scan['timestamp'][-8:] }}
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="4" style="color:var(--muted);text-align:center;padding:20px 0">
+          No scans yet — click the button below or visit /mock/seed for demo data
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div style="display:flex;gap:10px">
+  <button class="btn btn-mock" onclick="mockScan()" style="flex:1">+ Add Mock Scan</button>
+  <a href="/history" class="btn btn-ghost">View All →</a>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
 <script>
-  var d = JSON.parse(document.getElementById('chart-data').textContent);
-
-  // ── Shared chart defaults ────────────────────────────────
-  Chart.defaults.color = '#6b7280';
-  Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
-  Chart.defaults.font.family = "'DM Sans', sans-serif";
-
-  // ── Environment history line chart ───────────────────────
-  var hours = ['6am','8am','10am','12pm','2pm','4pm','6pm','8pm','10pm'];
-  var temps  = [25.1,25.6,26.8,27.4,27.1,26.9,26.5,26.8,27.2];
-  var hums   = [80,81,83,85,84,83,82,83,84];
-
+  // ── Environment chart ─────────────────────────────────
   var envCtx = document.getElementById('envChart').getContext('2d');
+  var envLabels = ['6am','8am','10am','12pm','2pm','4pm','6pm','8pm','10pm'];
+  var envTemps  = [25.1,25.6,26.8,27.4,27.1,26.9,26.5,26.8,27.2];
+  var envHums   = [80,81,83,85,84,83,82,83,84];
+
   new Chart(envCtx, {
-    type: 'line',
-    data: {
-      labels: hours,
-      datasets: [
+    type:'line',
+    data:{
+      labels: envLabels,
+      datasets:[
         {
-          label: 'Temp °C',
-          data: temps,
-          borderColor: '#f87171',
-          backgroundColor: 'rgba(248,113,113,0.06)',
-          borderWidth: 2,
-          pointBackgroundColor: '#f87171',
-          pointRadius: 4,
-          tension: 0.4,
-          yAxisID: 'yTemp',
-          fill: false
+          label:'Temp', data: envTemps,
+          borderColor:'#f87171', pointBackgroundColor:'#f87171',
+          borderWidth:2, pointRadius:3, tension:0.4,
+          fill:false, yAxisID:'yT'
         },
         {
-          label: 'Humidity %',
-          data: hums,
-          borderColor: '#60a5fa',
-          backgroundColor: 'rgba(96,165,250,0.06)',
-          borderWidth: 2,
-          pointBackgroundColor: '#60a5fa',
-          pointRadius: 4,
-          tension: 0.4,
-          yAxisID: 'yHum',
-          fill: false
+          label:'Humidity', data: envHums,
+          borderColor:'#60a5fa', pointBackgroundColor:'#60a5fa',
+          borderWidth:2, pointRadius:3, tension:0.4,
+          fill:false, yAxisID:'yH'
         }
       ]
     },
-    options: {
-      responsive: true,
-      interaction: { mode: 'index', intersect: false },
-      plugins: { legend: { display: false } },
-      scales: {
-        x: { grid: { color: 'rgba(255,255,255,0.05)' } },
-        yTemp: {
-          type: 'linear', position: 'left',
-          min: 23, max: 30,
-          ticks: { callback: function(v){ return v+'°'; } },
-          grid: { color: 'rgba(255,255,255,0.05)' }
+    options:{
+      responsive:true,
+      interaction:{ mode:'index', intersect:false },
+      plugins:{ legend:{ display:false } },
+      scales:{
+        x:{ grid:{ color:'rgba(255,255,255,0.05)' } },
+        yT:{
+          type:'linear', position:'left', min:23, max:31,
+          ticks:{ callback: function(v){ return v+'°'; } },
+          grid:{ color:'rgba(255,255,255,0.05)' }
         },
-        yHum: {
-          type: 'linear', position: 'right',
-          min: 75, max: 90,
-          ticks: { callback: function(v){ return v+'%'; } },
-          grid: { drawOnChartArea: false }
+        yH:{
+          type:'linear', position:'right', min:74, max:96,
+          ticks:{ callback: function(v){ return v+'%'; } },
+          grid:{ drawOnChartArea:false }
         }
       }
     }
   });
 
-  // ── Daily grading trend stacked bar ─────────────────────
-  var days    = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-  var aData   = [28,25,30,27,29,26,32];
-  var bData   = [5, 6, 4, 7, 5, 8, 5];
-  var rejData = [2, 3, 1, 2, 3, 2, 2];
-
+  // ── 7-day trend chart ─────────────────────────────────
   var trendCtx = document.getElementById('trendChart').getContext('2d');
-  new Chart(trendCtx, {
-    type: 'bar',
-    data: {
-      labels: days,
-      datasets: [
-        { label: 'Class A', data: aData,   backgroundColor: '#4ade80', borderRadius: 0 },
-        { label: 'Class B', data: bData,   backgroundColor: '#fbbf24', borderRadius: 0 },
-        { label: 'Reject',  data: rejData, backgroundColor: '#f87171', borderRadius: 4 }
+  var trendChart = new Chart(trendCtx, {
+    type:'bar',
+    data:{
+      labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+      datasets:[
+        { label:'Class A', data:[0,0,0,0,0,0,0], backgroundColor:'#4ade80', borderRadius:0 },
+        { label:'Class B', data:[0,0,0,0,0,0,0], backgroundColor:'#fbbf24', borderRadius:0 },
+        { label:'Reject',  data:[0,0,0,0,0,0,0], backgroundColor:'#f87171', borderRadius:4 }
       ]
     },
-    options: {
-      responsive: true,
-      plugins: { legend: { display: false } },
-      scales: {
-        x: { stacked: true, grid: { display: false } },
-        y: { stacked: true, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { stepSize: 10 } }
+    options:{
+      responsive:true,
+      plugins:{ legend:{ display:false } },
+      scales:{
+        x:{ stacked:true, grid:{ display:false } },
+        y:{ stacked:true, grid:{ color:'rgba(255,255,255,0.05)' }, ticks:{ stepSize:5 } }
       }
     }
   });
 
-  // ── Mock scan ────────────────────────────────────────────
-  function mockScan() {
+  fetch('/api/trend')
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      trendChart.data.labels               = data.map(function(d){ return d.label; });
+      trendChart.data.datasets[0].data     = data.map(function(d){ return d.Class_A; });
+      trendChart.data.datasets[1].data     = data.map(function(d){ return d.Class_B; });
+      trendChart.data.datasets[2].data     = data.map(function(d){ return d.Reject; });
+      trendChart.update();
+    });
+
+  // ── Mock scan ──────────────────────────────────────────
+  function mockScan(){
     fetch('/mock')
-      .then(function(r) { return r.json(); })
-      .then(function(data) { location.reload(); });
+      .then(function(r){ return r.json(); })
+      .then(function(){ location.reload(); });
   }
 
-  // ── Auto refresh counts every 5 seconds ─────────────────
-  setInterval(function() {
+  // ── Auto-refresh every 5 s ─────────────────────────────
+  setInterval(function(){
     fetch('/api/counts')
-      .then(function(r) { return r.json(); })
-      .then(function(data) {
-        document.getElementById('count-a').textContent = data.Class_A;
-        document.getElementById('count-b').textContent = data.Class_B;
-        document.getElementById('count-r').textContent = data.Reject;
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        document.getElementById('count-a').textContent = d.Class_A;
+        document.getElementById('count-b').textContent = d.Class_B;
+        document.getElementById('count-r').textContent = d.Reject;
       });
-
-    // Simulate live env readings (replace with real sensor later)
-    var t = (26 + Math.random() * 2).toFixed(1);
-    var h = Math.floor(80 + Math.random() * 10);
-    document.getElementById('temp-val').textContent = t + '°C';
-    document.getElementById('hum-val').textContent  = h + '%';
+    fetch('/api/env')
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        document.getElementById('temp-val').textContent = d.temperature + '°C';
+        document.getElementById('hum-val').textContent  = d.humidity + '%';
+      });
   }, 5000);
 </script>
-
-</body>
-</html>
+{% endblock %}

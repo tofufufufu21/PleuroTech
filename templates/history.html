@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Scan History — PleuroTech{% endblock %}
+
+{% block content %}
+
+<!-- PAGE HEADER -->
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+  <div>
+    <h2 style="font-size:18px;font-weight:600">Scan History</h2>
+    <p style="font-size:12px;color:var(--muted);margin-top:2px">{{ total }} total scans recorded</p>
+  </div>
+  <a href="/" class="btn btn-ghost">← Dashboard</a>
+</div>
+
+<!-- SUMMARY MINI CARDS -->
+<div class="grade-row">
+  <div class="grade-card a">
+    <div class="grade-title">Class A</div>
+    <div class="grade-count">{{ counts.get('Class_A',0) }}</div>
+    <div class="grade-sub">total premium</div>
+  </div>
+  <div class="grade-card b">
+    <div class="grade-title">Class B</div>
+    <div class="grade-count">{{ counts.get('Class_B',0) }}</div>
+    <div class="grade-sub">total acceptable</div>
+  </div>
+  <div class="grade-card r">
+    <div class="grade-title">Reject</div>
+    <div class="grade-count">{{ counts.get('Reject',0) }}</div>
+    <div class="grade-sub">total removed</div>
+  </div>
+</div>
+
+<!-- FULL SCAN TABLE -->
+<div class="card mb">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Bag</th>
+        <th>Result</th>
+        <th>Confidence</th>
+        <th>Date</th>
+        <th>Time</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for scan in scans %}
+      <tr>
+        <td style="color:var(--muted);font-family:'DM Mono',monospace;font-size:11px">
+          {{ scan['id'] }}
+        </td>
+        <td style="font-family:'DM Mono',monospace;font-size:12px">
+          Bag {{ scan['bag_num'] }}
+        </td>
+        <td>
+          <span class="badge badge-{{ 'a' if scan['result']=='Class_A' else ('b' if scan['result']=='Class_B' else 'r') }}">
+            {{ scan['result'].replace('_',' ') }}
+          </span>
+        </td>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px">
+            <div class="conf-wrap">
+              <div class="conf-fill" style="width:{{ (scan['confidence']*100)|int }}%;background:{{ '#4ade80' if scan['result']=='Class_A' else ('#fbbf24' if scan['result']=='Class_B' else '#f87171') }}"></div>
+            </div>
+            <span style="font-size:11px;color:var(--muted);font-family:'DM Mono',monospace">
+              {{ "%.0f"|format(scan['confidence']*100) }}%
+            </span>
+          </div>
+        </td>
+        <td style="color:var(--muted);font-family:'DM Mono',monospace;font-size:11px">
+          {{ scan['timestamp'][:10] }}
+        </td>
+        <td style="color:var(--muted);font-family:'DM Mono',monospace;font-size:11px">
+          {{ scan['timestamp'][-8:] }}
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="6" style="text-align:center;color:var(--muted);padding:30px 0">
+          No scans yet. <a href="/mock/seed" style="color:var(--green)">Seed demo data</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- PAGINATION -->
+{% if total_pages > 1 %}
+<div class="pagination">
+  {% if page > 1 %}
+  <a href="/history?page={{ page-1 }}" class="page-btn">‹</a>
+  {% endif %}
+
+  {% for p in range(1, total_pages+1) %}
+    {% if p == page %}
+    <span class="page-btn active">{{ p }}</span>
+    {% elif p == 1 or p == total_pages or (p >= page-2 and p <= page+2) %}
+    <a href="/history?page={{ p }}" class="page-btn">{{ p }}</a>
+    {% elif p == page-3 or p == page+3 %}
+    <span class="page-btn" style="cursor:default">…</span>
+    {% endif %}
+  {% endfor %}
+
+  {% if page < total_pages %}
+  <a href="/history?page={{ page+1 }}" class="page-btn">›</a>
+  {% endif %}
+</div>
+{% endif %}
+
+<!-- EXPORT NOTE -->
+<div class="card" style="margin-top:16px;padding:14px 16px">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <div>
+      <div style="font-size:13px;font-weight:500">Export data</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:2px">Download all scan records as CSV</div>
+    </div>
+    <a href="/api/export" class="btn btn-ghost" style="font-size:12px">
+      ↓ Export CSV
+    </a>
+  </div>
+</div>
+
+{% endblock %}

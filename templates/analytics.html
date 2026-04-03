@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% block title %}Analytics — PleuroTech{% endblock %}
+
+{% block content %}
+
+<!-- HEADER -->
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+  <div>
+    <h2 style="font-size:18px;font-weight:600">Analytics</h2>
+    <p style="font-size:12px;color:var(--muted);margin-top:2px">7-day performance overview</p>
+  </div>
+  <a href="/" class="btn btn-ghost">← Dashboard</a>
+</div>
+
+<!-- TOTAL SUMMARY -->
+<div class="grade-row">
+  <div class="grade-card a">
+    <div class="grade-title">Total Class A</div>
+    <div class="grade-count">{{ counts.get('Class_A',0) }}</div>
+    <div class="grade-sub">all time premium</div>
+  </div>
+  <div class="grade-card b">
+    <div class="grade-title">Total Class B</div>
+    <div class="grade-count">{{ counts.get('Class_B',0) }}</div>
+    <div class="grade-sub">all time acceptable</div>
+  </div>
+  <div class="grade-card r">
+    <div class="grade-title">Total Reject</div>
+    <div class="grade-count">{{ counts.get('Reject',0) }}</div>
+    <div class="grade-sub">all time removed</div>
+  </div>
+</div>
+
+<!-- REJECT RATE CARD -->
+{% set total_all = counts.get('Class_A',0) + counts.get('Class_B',0) + counts.get('Reject',0) %}
+{% if total_all > 0 %}
+{% set reject_rate = ((counts.get('Reject',0) / total_all) * 100) | round(1) %}
+{% set premium_rate = ((counts.get('Class_A',0) / total_all) * 100) | round(1) %}
+{% else %}
+{% set reject_rate = 0 %}
+{% set premium_rate = 0 %}
+{% endif %}
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px">
+  <div class="card" style="padding:18px">
+    <div style="font-size:11px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.8px">Premium Rate</div>
+    <div style="font-size:36px;font-weight:600;font-family:'DM Mono',monospace;color:var(--green)">{{ premium_rate }}%</div>
+    <div style="height:6px;background:var(--surface2);border-radius:3px;margin-top:10px">
+      <div style="height:6px;width:{{ premium_rate }}%;background:var(--green);border-radius:3px"></div>
+    </div>
+    <div style="font-size:11px;color:var(--muted);margin-top:6px">Class A bags out of total scanned</div>
+  </div>
+  <div class="card" style="padding:18px">
+    <div style="font-size:11px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.8px">Reject Rate</div>
+    <div style="font-size:36px;font-weight:600;font-family:'DM Mono',monospace;color:var(--red)">{{ reject_rate }}%</div>
+    <div style="height:6px;background:var(--surface2);border-radius:3px;margin-top:10px">
+      <div style="height:6px;width:{{ reject_rate }}%;background:var(--red);border-radius:3px"></div>
+    </div>
+    <div style="font-size:11px;color:var(--muted);margin-top:6px">Diseased bags out of total scanned</div>
+  </div>
+</div>
+
+<!-- DOUGHNUT + DAILY BAR -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px">
+  <div class="chart-card" style="margin-bottom:0">
+    <div class="chart-header">
+      <div class="chart-title">Grade Distribution</div>
+      <div class="chart-period">All time</div>
+    </div>
+    <canvas id="donutChart" height="200"></canvas>
+  </div>
+  <div class="chart-card" style="margin-bottom:0">
+    <div class="chart-header">
+      <div class="chart-title">Daily Totals</div>
+      <div class="chart-period">Last 7 days</div>
+    </div>
+    <canvas id="dailyChart" height="200"></canvas>
+  </div>
+</div>
+
+<!-- 7-DAY STACKED TREND -->
+<div class="chart-card">
+  <div class="chart-header">
+    <div class="chart-title">Grade Breakdown Per Day</div>
+    <div class="chart-period">Last 7 days</div>
+  </div>
+  <div class="legend">
+    <div class="legend-item"><span class="legend-dot" style="background:#4ade80"></span>Class A</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#fbbf24"></span>Class B</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#f87171"></span>Reject</div>
+  </div>
+  <canvas id="stackedChart" height="200"></canvas>
+</div>
+
+<!-- TREND TABLE -->
+<p class="section-label">Daily Breakdown Table</p>
+<div class="card">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Day</th>
+        <th>Class A</th>
+        <th>Class B</th>
+        <th>Reject</th>
+        <th>Total</th>
+        <th>Reject %</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for day in trend %}
+      {% set day_total = day.Class_A + day.Class_B + day.Reject %}
+      {% set day_reject_pct = ((day.Reject / day_total * 100) | round(0) | int) if day_total > 0 else 0 %}
+      <tr>
+        <td style="font-weight:500">{{ day.label }}</td>
+        <td style="color:var(--green);font-family:'DM Mono',monospace">{{ day.Class_A }}</td>
+        <td style="color:var(--amber);font-family:'DM Mono',monospace">{{ day.Class_B }}</td>
+        <td style="color:var(--red);font-family:'DM Mono',monospace">{{ day.Reject }}</td>
+        <td style="color:var(--muted);font-family:'DM Mono',monospace">{{ day_total }}</td>
+        <td>
+          {% if day_total > 0 %}
+          <span class="badge badge-{{ 'r' if day_reject_pct > 10 else 'a' }}">{{ day_reject_pct }}%</span>
+          {% else %}
+          <span style="color:var(--muted)">—</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Pass trend data to JS -->
+<script type="application/json" id="analytics-data">
+{
+  "counts": {
+    "a": {{ counts.get('Class_A',0) }},
+    "b": {{ counts.get('Class_B',0) }},
+    "r": {{ counts.get('Reject',0) }}
+  },
+  "trend": {{ trend | tojson }}
+}
+</script>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  var ad = JSON.parse(document.getElementById('analytics-data').textContent);
+  var trend = ad.trend;
+
+  // ── Doughnut chart ───────────────────────────────────
+  new Chart(document.getElementById('donutChart').getContext('2d'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Class A','Class B','Reject'],
+      datasets:[{
+        data: [ad.counts.a, ad.counts.b, ad.counts.r],
+        backgroundColor: ['#4ade80','#fbbf24','#f87171'],
+        borderWidth: 0,
+        hoverOffset: 6
+      }]
+    },
+    options:{
+      responsive:true,
+      cutout:'68%',
+      plugins:{
+        legend:{ position:'bottom', labels:{ color:'#6b7280', padding:16, font:{ size:11 } } }
+      }
+    }
+  });
+
+  // ── Daily totals bar ─────────────────────────────────
+  new Chart(document.getElementById('dailyChart').getContext('2d'), {
+    type:'bar',
+    data:{
+      labels: trend.map(function(d){ return d.label; }),
+      datasets:[{
+        label:'Total',
+        data: trend.map(function(d){ return d.Class_A + d.Class_B + d.Reject; }),
+        backgroundColor: 'rgba(96,165,250,0.3)',
+        borderColor: '#60a5fa',
+        borderWidth: 1,
+        borderRadius: 6
+      }]
+    },
+    options:{
+      responsive:true,
+      plugins:{ legend:{ display:false } },
+      scales:{
+        x:{ grid:{ display:false } },
+        y:{ grid:{ color:'rgba(255,255,255,0.05)' }, ticks:{ stepSize:5 } }
+      }
+    }
+  });
+
+  // ── Stacked trend ────────────────────────────────────
+  new Chart(document.getElementById('stackedChart').getContext('2d'), {
+    type:'bar',
+    data:{
+      labels: trend.map(function(d){ return d.label; }),
+      datasets:[
+        { label:'Class A', data: trend.map(function(d){ return d.Class_A; }), backgroundColor:'#4ade80', borderRadius:0 },
+        { label:'Class B', data: trend.map(function(d){ return d.Class_B; }), backgroundColor:'#fbbf24', borderRadius:0 },
+        { label:'Reject',  data: trend.map(function(d){ return d.Reject;  }), backgroundColor:'#f87171', borderRadius:4 }
+      ]
+    },
+    options:{
+      responsive:true,
+      plugins:{ legend:{ display:false } },
+      scales:{
+        x:{ stacked:true, grid:{ display:false } },
+        y:{ stacked:true, grid:{ color:'rgba(255,255,255,0.05)' }, ticks:{ stepSize:5 } }
+      }
+    }
+  });
+</script>
+{% endblock %}
