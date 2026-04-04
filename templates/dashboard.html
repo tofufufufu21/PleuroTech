@@ -6,14 +6,46 @@
 <!-- LIVE FEED + ENV ROW -->
 <p class="section-label">Live Feed</p>
 <div style="display:grid;grid-template-columns:1fr 190px;gap:12px;margin-bottom:20px">
-  <div class="card" style="min-height:155px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
-    <div style="width:48px;height:48px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:22px">📷</div>
-    <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--green);font-weight:500">
-      <span style="width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block;animation:blink 2s infinite"></span>
-      Webcam — Layer 1
+
+  <!-- ── LIVE VIDEO FEED ── -->
+  <div class="card" style="padding:0;overflow:hidden;min-height:200px;position:relative;display:flex;flex-direction:column;">
+
+    <!-- Stream — src points to Flask MJPEG route /video_feed -->
+    <img id="live-feed-img"
+         src="/video_feed"
+         style="width:100%;height:100%;object-fit:cover;border-radius:13px;display:block;min-height:200px">
+
+    <!-- Fallback shown if camera unavailable -->
+    <div id="feed-error"
+         style="display:none;flex-direction:column;align-items:center;
+                justify-content:center;gap:10px;min-height:200px;width:100%;
+                position:absolute;inset:0">
+      <div style="font-size:36px;opacity:0.3">📷</div>
+      <div style="font-size:12px;color:var(--muted)">Camera unavailable</div>
     </div>
-    <div style="font-size:12px;color:var(--muted)">Feed streaming...</div>
+
+    <!-- LIVE badge overlay -->
+    <div style="position:absolute;top:10px;left:10px;
+                display:flex;align-items:center;gap:6px;
+                background:rgba(0,0,0,0.6);backdrop-filter:blur(4px);
+                padding:5px 10px;border-radius:20px;
+                font-size:11px;font-weight:500;color:var(--green)">
+      <span style="width:7px;height:7px;border-radius:50%;
+                   background:var(--green);display:inline-block;
+                   animation:blink 2s infinite"></span>
+      LIVE — Webcam
+    </div>
+
+    <!-- Resolution badge -->
+    <div style="position:absolute;bottom:10px;right:10px;
+                background:rgba(0,0,0,0.6);backdrop-filter:blur(4px);
+                padding:4px 10px;border-radius:20px;
+                font-size:10px;color:var(--muted);font-family:'DM Mono',monospace">
+      640×480
+    </div>
   </div>
+
+  <!-- ── ENV CARDS ── -->
   <div style="display:flex;flex-direction:column;gap:12px">
     <div class="card" style="padding:14px 16px;flex:1">
       <div style="font-size:11px;color:var(--muted);margin-bottom:4px">Temperature</div>
@@ -116,9 +148,14 @@
           </span>
         </td>
         <td>
-          <div class="conf-wrap">
-            <div class="conf-fill" style="width:{{ (scan['confidence']*100)|int }}%;background:{{ '#4ade80' if scan['result']=='Class_A' else ('#fbbf24' if scan['result']=='Class_B' else '#f87171') }}"></div>
-          </div>
+          {% set w = (scan['confidence']*100)|int %}
+          {% if scan['result']=='Class_A' %}
+          <div class="conf-wrap"><div class="conf-fill" style="width:{{ w }}%;background:#4ade80"></div></div>
+          {% elif scan['result']=='Class_B' %}
+          <div class="conf-wrap"><div class="conf-fill" style="width:{{ w }}%;background:#fbbf24"></div></div>
+          {% else %}
+          <div class="conf-wrap"><div class="conf-fill" style="width:{{ w }}%;background:#f87171"></div></div>
+          {% endif %}
         </td>
         <td style="color:var(--muted);font-family:'DM Mono',monospace;font-size:11px">
           {{ scan['timestamp'][-8:] }}
@@ -144,28 +181,30 @@
 
 {% block scripts %}
 <script>
-  // ── Environment chart ─────────────────────────────────
-  var envCtx = document.getElementById('envChart').getContext('2d');
-  var envLabels = ['6am','8am','10am','12pm','2pm','4pm','6pm','8pm','10pm'];
-  var envTemps  = [25.1,25.6,26.8,27.4,27.1,26.9,26.5,26.8,27.2];
-  var envHums   = [80,81,83,85,84,83,82,83,84];
+  // ── Detect if live feed fails ──────────────────────────
+  var feedImg = document.getElementById('live-feed-img');
+  feedImg.addEventListener('error', function(){
+    feedImg.style.display = 'none';
+    document.getElementById('feed-error').style.display = 'flex';
+  });
 
-  new Chart(envCtx, {
+  // ── Environment chart ──────────────────────────────────
+  new Chart(document.getElementById('envChart').getContext('2d'), {
     type:'line',
     data:{
-      labels: envLabels,
+      labels:['6am','8am','10am','12pm','2pm','4pm','6pm','8pm','10pm'],
       datasets:[
         {
-          label:'Temp', data: envTemps,
+          label:'Temp',
+          data:[25.1,25.6,26.8,27.4,27.1,26.9,26.5,26.8,27.2],
           borderColor:'#f87171', pointBackgroundColor:'#f87171',
-          borderWidth:2, pointRadius:3, tension:0.4,
-          fill:false, yAxisID:'yT'
+          borderWidth:2, pointRadius:3, tension:0.4, fill:false, yAxisID:'yT'
         },
         {
-          label:'Humidity', data: envHums,
+          label:'Humidity',
+          data:[80,81,83,85,84,83,82,83,84],
           borderColor:'#60a5fa', pointBackgroundColor:'#60a5fa',
-          borderWidth:2, pointRadius:3, tension:0.4,
-          fill:false, yAxisID:'yH'
+          borderWidth:2, pointRadius:3, tension:0.4, fill:false, yAxisID:'yH'
         }
       ]
     },
@@ -175,23 +214,19 @@
       plugins:{ legend:{ display:false } },
       scales:{
         x:{ grid:{ color:'rgba(255,255,255,0.05)' } },
-        yT:{
-          type:'linear', position:'left', min:23, max:31,
-          ticks:{ callback: function(v){ return v+'°'; } },
-          grid:{ color:'rgba(255,255,255,0.05)' }
-        },
-        yH:{
-          type:'linear', position:'right', min:74, max:96,
-          ticks:{ callback: function(v){ return v+'%'; } },
-          grid:{ drawOnChartArea:false }
-        }
+        yT:{ type:'linear', position:'left', min:23, max:31,
+             ticks:{ callback:function(v){ return v+'°'; } },
+             grid:{ color:'rgba(255,255,255,0.05)' } },
+        yH:{ type:'linear', position:'right', min:74, max:96,
+             ticks:{ callback:function(v){ return v+'%'; } },
+             grid:{ drawOnChartArea:false } }
       }
     }
   });
 
-  // ── 7-day trend chart ─────────────────────────────────
-  var trendCtx = document.getElementById('trendChart').getContext('2d');
-  var trendChart = new Chart(trendCtx, {
+  // ── 7-day trend chart ──────────────────────────────────
+  var trendChart = new Chart(
+    document.getElementById('trendChart').getContext('2d'), {
     type:'bar',
     data:{
       labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
@@ -214,10 +249,10 @@
   fetch('/api/trend')
     .then(function(r){ return r.json(); })
     .then(function(data){
-      trendChart.data.labels               = data.map(function(d){ return d.label; });
-      trendChart.data.datasets[0].data     = data.map(function(d){ return d.Class_A; });
-      trendChart.data.datasets[1].data     = data.map(function(d){ return d.Class_B; });
-      trendChart.data.datasets[2].data     = data.map(function(d){ return d.Reject; });
+      trendChart.data.labels           = data.map(function(d){ return d.label; });
+      trendChart.data.datasets[0].data = data.map(function(d){ return d.Class_A; });
+      trendChart.data.datasets[1].data = data.map(function(d){ return d.Class_B; });
+      trendChart.data.datasets[2].data = data.map(function(d){ return d.Reject; });
       trendChart.update();
     });
 
@@ -228,7 +263,7 @@
       .then(function(){ location.reload(); });
   }
 
-  // ── Auto-refresh every 5 s ─────────────────────────────
+  // ── Auto-refresh counts + env every 5s ────────────────
   setInterval(function(){
     fetch('/api/counts')
       .then(function(r){ return r.json(); })
